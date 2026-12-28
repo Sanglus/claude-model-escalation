@@ -1,53 +1,40 @@
 ---
 name: model-escalation
-description: Route every step of a multi-step task through a model ladder instead of running everything on the most expensive model. Haiku does the work, Sonnet reviews it when there is doubt, Opus takes over when a cheaper model is stuck or when several reviews pile up, and Fable reviews Opus. Use for any task with more than one step (research, writing, coding, configuration, analysis), and whenever the user asks for cheaper, tiered or "right model for the job" work.
+description: Model ladder for Claude Code subagents. Haiku does simple separable steps, Sonnet checks every Haiku result, Opus checks the combined result at the end, Fable steps in for high stakes. Use for web searches and research with several sources, comparing vendors or products, summarising or rating many items, and any larger task with parts that can be handed over; also when a result on money, law, security or something irreversible needs a second look, or when the user says "Modell-Leiter" or asks for cheaper work. Not for short questions or closely connected work.
 ---
 
 # Model escalation ladder
 
-Run each step on the cheapest model that can do it well, check the result, and climb only when needed.
+Goal: simple work runs on the cheapest model, and nothing reaches the user unchecked. Every result is checked by the next model up, and the collected results are checked once more as a whole.
 
 ```
-haiku-worker  ──(unsure / high stakes)──▶  sonnet-reviewer
-     │                                          │
-   STUCK                                  FIX twice, ESCALATE,
-     │                                    or 3+ reviews on one task
-     ▼                                          ▼
-sonnet-reviewer as worker ──STUCK──▶  opus-escalation  ──always──▶  fable-reviewer
+haiku-worker ──every result──▶ sonnet-reviewer ──all results together──▶ opus-escalation ──(high stakes, or Opus did the work)──▶ fable-reviewer
 ```
 
-The four agents ship with this skill (`agents/*.md`). Each has a fixed `model:` in its frontmatter, so Claude Code runs it on that model no matter which model the main session uses.
+The agents may appear with a prefix, for example `my-plugin:haiku-worker` when installed as a plugin. Each runs on its own fixed model.
 
-## The rules
+## When
 
-1. **Split the task into steps.** One step = one result you can check (one answer, one file, one config block).
-2. **Default: `haiku-worker`.** Send every step there first. Give it the goal, the inputs, and what "done" looks like.
-3. **Read the worker's status line.** Every agent ends with:
-   `STATUS: DONE | UNSURE | STUCK` and `CONFIDENCE: high | medium | low`.
-   - `DONE` + `high`, low-stakes step → accept, go on.
-   - `UNSURE`, `CONFIDENCE` medium/low, or a high-stakes step (security, money, data loss, anything irreversible, anything the user will publish) → send the result to `sonnet-reviewer`.
-   - `STUCK` → give the same step to the next tier up as worker (Haiku → Sonnet → Opus). Pass along what was tried.
-4. **Read the reviewer's verdict:** `VERDICT: PASS | FIX | ESCALATE`.
-   - `PASS` → accept.
-   - `FIX` → send the reviewer's notes back to the worker once. A second `FIX` on the same step → escalate to `opus-escalation`.
-   - `ESCALATE` → `opus-escalation`.
-5. **Pile-up rule.** When one task has collected three or more Sonnet reviews (any verdict), stop reviewing step by step: hand all steps, results and reviews to `opus-escalation` for one consolidated judgment.
-6. **Opus is always checked.** Every result from `opus-escalation` goes to `fable-reviewer` before it reaches the user. A `FIX` from Fable goes back to Opus once; a second `FIX` or an `ESCALATE` is reported to the user as an open problem, never hidden.
-7. **Never skip a rung silently.** If a tier is unavailable (plan, quota, model access), say so and use the next one.
-8. **Report the trail.** End the task with a short table: step, model that did it, model that checked it, verdict.
+- **Hand over:** web searches, lookups, summaries, extraction, formatting, simple edits, first drafts, and many similar items.
+- **Do it directly:** short questions, steps that build closely on each other, and anything that takes longer to explain than to do.
+- **Inside another agent team** with its own reviewer, do not add this ladder on top. One independent check is enough.
 
-## What goes to which tier from the start
+## How
 
-Start higher only when the step clearly needs it, and say why:
+1. **Haiku works.** One step is one result that can be checked. A subagent starts without context, so give it the goal, the inputs, what "done" looks like, and for research the request to return source links and dates. Bundle small similar items into one call and run independent calls in parallel.
+2. **Sonnet checks every Haiku result.** Collect small results and check them in one pass. Pass along the original task and the sources, so that Sonnet can verify instead of only judging the wording.
+   - `PASS`: accept.
+   - `FIX`: back to the worker once with the notes. A second `FIX`, or `ESCALATE`: `opus-escalation` takes the step over.
+   - Haiku reports `STUCK`: Sonnet does the step. If Sonnet is stuck too, Opus does it.
+3. **Opus checks the whole.** Give it the original request, all accepted results and the open review notes. Question: is every part there, do results contradict each other, does the conclusion follow? With only one handed-over result, skip this step; Sonnet's check is enough.
+4. **Fable checks** when Opus did a step itself, or when the result concerns money, law, security, something irreversible, or something that will be published. A `FIX` goes back to Opus once. What stays unresolved is reported to the user as an open point.
 
-| Step type | Start at |
-|---|---|
-| Lookups, summaries, formatting, extraction, simple edits, file search | Haiku |
-| Multi-file code changes, plans with trade-offs, careful writing | Haiku, with Sonnet review |
-| Architecture, security design, legal/financial reasoning, ambiguous requirements | Opus (then Fable review) |
+Start at Opus instead of Haiku only for architecture, security design, legal or financial reasoning, or unclear requirements.
 
-## Limits
+If a model is unavailable, use the next one up and say so.
 
-- The main session's model does not change by itself. This skill controls the subagents. For the orchestrating session, pick a mid-tier model (for example Sonnet) yourself.
-- Each subagent starts cold: put everything it needs into the prompt.
-- Subagent calls cost latency. For a one-line answer, answer directly.
+## Before answering
+
+Compare the final result with the original request. Then say in one or two lines which models worked, what was checked, and what stayed uncertain.
+
+The main session keeps its own model; this ladder only controls the subagents.

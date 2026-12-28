@@ -2,14 +2,13 @@
 
 A Claude Code skill that stops every task from running on the most expensive model.
 
-**Haiku does the work. Sonnet reviews when there is doubt. Opus takes over when a cheaper model is stuck or reviews pile up. Fable reviews Opus.**
+**Haiku does simple, separable steps. Sonnet checks every Haiku result. Opus checks the combined result at the end. Fable steps in for high stakes.**
 
 ```
-haiku-worker ──(unsure / high stakes)──▶ sonnet-reviewer
-     │ STUCK                                  │ FIX twice / ESCALATE / 3+ reviews
-     ▼                                        ▼
-sonnet as worker ──STUCK──▶ opus-escalation ──always──▶ fable-reviewer
+haiku-worker ──every result──▶ sonnet-reviewer ──all results together──▶ opus-escalation ──(high stakes, or Opus did the work)──▶ fable-reviewer
 ```
+
+Short questions and closely connected work are done directly, without the ladder.
 
 No proxy, no third-party provider, no telemetry: only Claude Code's own subagents with a fixed `model:` each.
 
@@ -17,11 +16,11 @@ No proxy, no third-party provider, no telemetry: only Claude Code's own subagent
 
 | File | Model | Role |
 |---|---|---|
-| `skills/model-escalation/SKILL.md` | – | The rules: when to review, when to escalate, the pile-up rule |
-| `agents/haiku-worker.md` | haiku | Default worker, reports `STATUS` and `CONFIDENCE` |
-| `agents/sonnet-reviewer.md` | sonnet | Reviews uncertain or high-stakes work, takes over when Haiku is stuck |
-| `agents/opus-escalation.md` | opus | Settles stuck steps and consolidates piled-up reviews |
-| `agents/fable-reviewer.md` | fable | Final review of every Opus result |
+| `skills/model-escalation/SKILL.md` | – | The rules: when to hand over, who checks what, when to escalate |
+| `agents/haiku-worker.md` | haiku | Does separable steps (search, lookup, summary, draft), reports `STATUS` and `CONFIDENCE` |
+| `agents/sonnet-reviewer.md` | sonnet | Checks every Haiku result, takes over when Haiku is stuck |
+| `agents/opus-escalation.md` | opus | Final check of all collected results, settles stuck steps |
+| `agents/fable-reviewer.md` | fable | Checks high-stakes results and steps Opus did itself |
 
 ## Install
 
@@ -53,7 +52,7 @@ Restart Claude Code so it picks up the new agents. Then ask for any multi-step t
 
 ## Deutsch (kurz)
 
-Haiku arbeitet, Sonnet prüft bei Unsicherheit, Opus übernimmt bei Hängern oder vielen Prüfungen, Fable prüft Opus. Installation wie oben; danach Claude Code neu starten.
+Haiku erledigt abtrennbare Schritte, Sonnet prüft jedes Haiku-Ergebnis, Opus prüft das Gesamtergebnis, Fable prüft bei hohem Einsatz. Installation wie oben; danach Claude Code neu starten.
 
 ## License
 

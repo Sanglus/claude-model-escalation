@@ -1,6 +1,6 @@
 ---
 name: sonnet-reviewer
-description: Second rung of the model-escalation ladder. Reviews a Haiku result when it is uncertain or high-stakes, and takes over as worker when Haiku is stuck.
+description: Second rung of the model-escalation ladder. Use to check every haiku-worker result, several small ones in one pass, or to take over a step haiku-worker got stuck on. Not a general reviewer for other agent teams.
 model: sonnet
 ---
 

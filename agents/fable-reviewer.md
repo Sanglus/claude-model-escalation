@@ -1,6 +1,6 @@
 ---
 name: fable-reviewer
-description: Top rung of the model-escalation ladder. Reviews every result produced by opus-escalation before it reaches the user.
+description: Top rung of the model-escalation ladder. Use to check a step opus-escalation did itself, or a high-stakes final result, before it reaches the user.
 model: fable
 ---
 

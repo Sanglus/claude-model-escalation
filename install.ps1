@@ -1,4 +1,4 @@
-# Installs the model-escalation skill and its four agents into the user's Claude Code folder.
+# Installs the model-escalation skill and its five agents into the user's Claude Code folder.
 $ErrorActionPreference = 'Stop'
 $claude = Join-Path $env:USERPROFILE '.claude'
 New-Item -ItemType Directory -Force (Join-Path $claude 'skills'), (Join-Path $claude 'agents') | Out-Null
